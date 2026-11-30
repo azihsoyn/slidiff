@@ -173,9 +173,10 @@ fn split_git_paths(s: &str) -> (String, String) {
         if rest.len() == 2 * n + 3 && rest.is_char_boundary(n) {
             let (old, tail) = rest.split_at(n);
             if let Some(new) = tail.strip_prefix(" b/")
-                && old == new {
-                    return (old.to_string(), new.to_string());
-                }
+                && old == new
+            {
+                return (old.to_string(), new.to_string());
+            }
         }
     }
     // Renames: split at the last " b/".
@@ -248,7 +249,10 @@ index 0000000..3333333
         assert_eq!(f.status, FileStatus::Modified);
         assert_eq!(f.hunks.len(), 1);
         let h = &f.hunks[0];
-        assert_eq!((h.old_start, h.old_count, h.new_start, h.new_count), (10, 7, 10, 8));
+        assert_eq!(
+            (h.old_start, h.old_count, h.new_start, h.new_count),
+            (10, 7, 10, 8)
+        );
         assert_eq!(h.section, "impl Session {");
         assert_eq!(h.lines.len(), 7);
         assert_eq!(h.lines[1].kind, LineKind::Del);

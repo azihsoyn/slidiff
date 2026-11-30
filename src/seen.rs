@@ -102,7 +102,8 @@ impl SeenStore {
     /// importing an external file-level "viewed" state.
     pub fn mark_file_seen(&mut self, fd: &FileDiff) {
         for (key, hunk) in hunk_keys(fd).iter().zip(&fd.hunks) {
-            self.0.set_hunk(&fd.new_path, key, changed_count(hunk), true);
+            self.0
+                .set_hunk(&fd.new_path, key, changed_count(hunk), true);
         }
     }
 

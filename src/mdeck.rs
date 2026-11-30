@@ -47,7 +47,9 @@ pub fn parse(text: &str) -> Result<Deck, Vec<String>> {
     let mut errors: Vec<String> = Vec::new();
     let slides = split_slides(text);
     if slides.is_empty() {
-        return Err(vec!["empty file — a deck needs at least a cover slide".into()]);
+        return Err(vec![
+            "empty file — a deck needs at least a cover slide".into(),
+        ]);
     }
 
     let mut title = String::new();
@@ -86,8 +88,7 @@ pub fn parse(text: &str) -> Result<Deck, Vec<String>> {
                     ));
                 }
                 anchor_line = Some(rest.trim().to_string());
-            } else if let Some(rest) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* "))
-            {
+            } else if let Some(rest) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) {
                 list_items.push(rest.trim().to_string());
             } else if i == 0 && line.starts_with("base:") {
                 base = Some(line["base:".len()..].trim().to_string());
@@ -102,9 +103,7 @@ pub fn parse(text: &str) -> Result<Deck, Vec<String>> {
                 None => errors.push("slide 1: missing `# title` heading".into()),
             }
             if anchor_line.is_some() || is_map {
-                errors.push(
-                    "slide 1 is the cover — put @ anchors and @map on later slides".into(),
-                );
+                errors.push("slide 1 is the cover — put @ anchors and @map on later slides".into());
             }
             let what = paragraphs.first().cloned().unwrap_or_default();
             if paragraphs.len() > 1 {
@@ -294,7 +293,9 @@ fn split_notes(slide: &str) -> (String, Option<String>) {
         target.push_str(line);
         target.push('\n');
     }
-    let notes = notes.map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
+    let notes = notes
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty());
     (body, notes)
 }
 
@@ -439,9 +440,14 @@ w
 @ a.rs risk=extreme
 ";
         let errors = parse(text).unwrap_err();
-        assert!(errors.iter().any(|e| e.starts_with("slide 2: @")), "{errors:?}");
         assert!(
-            errors.iter().any(|e| e.contains("unknown @ flag \"risk=extreme\"")),
+            errors.iter().any(|e| e.starts_with("slide 2: @")),
+            "{errors:?}"
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.contains("unknown @ flag \"risk=extreme\"")),
             "{errors:?}"
         );
     }
@@ -467,9 +473,13 @@ w
 @ a.rs:1-3
 ";
         let deck = parse(text).unwrap();
-        let Step::Cover { level, .. } = &deck.steps[1] else { panic!() };
+        let Step::Cover { level, .. } = &deck.steps[1] else {
+            panic!()
+        };
         assert_eq!(*level, 1);
-        let Step::Cover { level, .. } = &deck.steps[2] else { panic!() };
+        let Step::Cover { level, .. } = &deck.steps[2] else {
+            panic!()
+        };
         assert_eq!(*level, 2);
 
         let too_deep = "# t\n\nw\n\n---\n\n#### nope\n";

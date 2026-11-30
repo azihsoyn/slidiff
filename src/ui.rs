@@ -23,12 +23,12 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 
+use crate::comments::CommentStore;
 use crate::deck::{Anchor, Deck, Group, Note, Severity, Step};
 use crate::diff::{
     ExcerptRow, FileDiff, LineKind, Repo, Segment, emphasize_hunk, excerpt, file_diff, load_diff,
 };
 use crate::highlight::{Lang, highlight};
-use crate::comments::CommentStore;
 use crate::seen::{SeenStore, changed_count, hunk_hash};
 
 pub fn run(deck: Deck, repo: Repo, deck_key: Option<String>) -> Result<()> {
@@ -94,7 +94,9 @@ pub fn run(deck: Deck, repo: Repo, deck_key: Option<String>) -> Result<()> {
     // Elsewhere this is ignored and shift+enter just sends.
     let _ = crossterm::execute!(
         std::io::stdout(),
-        event::PushKeyboardEnhancementFlags(event::KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
+        event::PushKeyboardEnhancementFlags(
+            event::KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
+        )
     );
     let result = app.event_loop(&mut terminal);
     let _ = crossterm::execute!(std::io::stdout(), event::PopKeyboardEnhancementFlags);
@@ -166,12 +168,10 @@ impl InputBox {
 
     /// Ctrl+W: eat whitespace behind the cursor, then the word.
     fn delete_word(&mut self) {
-        while matches!(self.buf[..self.cursor].chars().next_back(), Some(c) if c.is_whitespace())
-        {
+        while matches!(self.buf[..self.cursor].chars().next_back(), Some(c) if c.is_whitespace()) {
             self.backspace();
         }
-        while matches!(self.buf[..self.cursor].chars().next_back(), Some(c) if !c.is_whitespace())
-        {
+        while matches!(self.buf[..self.cursor].chars().next_back(), Some(c) if !c.is_whitespace()) {
             self.backspace();
         }
     }
@@ -181,7 +181,11 @@ enum InputKind {
     /// Question about the current slide, sent with its context.
     Ask,
     /// Review comment anchored to a changed line.
-    Comment { file: String, hash: String, idx: usize },
+    Comment {
+        file: String,
+        hash: String,
+        idx: usize,
+    },
 }
 
 /// Where key input goes on the steps screen.
@@ -288,8 +292,7 @@ fn covered_map(
     hashes: &HashMap<String, Vec<(String, usize)>>,
     repo: &Repo,
 ) -> HashMap<String, std::collections::HashSet<(String, usize)>> {
-    let mut covered: HashMap<String, std::collections::HashSet<(String, usize)>> =
-        HashMap::new();
+    let mut covered: HashMap<String, std::collections::HashSet<(String, usize)>> = HashMap::new();
     let mut cache: HashMap<String, Option<Vec<String>>> = HashMap::new();
     for step in &deck.steps {
         let Some(at) = step.anchor() else { continue };
@@ -367,15 +370,16 @@ fn outline_of(deck: &Deck) -> Vec<Section> {
     }];
     for (i, step) in deck.steps.iter().enumerate() {
         if i > 0
-            && let Step::Cover { what, level, .. } = step {
-                sections.push(Section {
-                    title: what.clone(),
-                    headline_step: i,
-                    level: (*level).clamp(1, 2),
-                    files: Vec::new(),
-                });
-                continue;
-            }
+            && let Step::Cover { what, level, .. } = step
+        {
+            sections.push(Section {
+                title: what.clone(),
+                headline_step: i,
+                level: (*level).clamp(1, 2),
+                files: Vec::new(),
+            });
+            continue;
+        }
         if let Some(at) = step.anchor() {
             let section = sections.last_mut().unwrap();
             if !section.files.iter().any(|(f, _)| f == &at.file) {
@@ -600,8 +604,9 @@ impl App {
                         self.toast = Some("deck reloaded".to_string());
                     }
                     _ => {
-                        self.toast =
-                            Some("deck changed but does not load — keeping the old one".to_string());
+                        self.toast = Some(
+                            "deck changed but does not load — keeping the old one".to_string(),
+                        );
                     }
                 }
             }
@@ -730,8 +735,8 @@ impl App {
         match &mut self.mode {
             Mode::Steps if self.focus == Focus::Sidebar => match key.code {
                 KeyCode::Char('n' | 'j') | KeyCode::Down => {
-                    self.sidebar_cursor = (self.sidebar_cursor + 1)
-                        .min(self.sidebar_items.len().saturating_sub(1));
+                    self.sidebar_cursor =
+                        (self.sidebar_cursor + 1).min(self.sidebar_items.len().saturating_sub(1));
                 }
                 KeyCode::Char('p' | 'k') | KeyCode::Up => {
                     self.sidebar_cursor = self.sidebar_cursor.saturating_sub(1);
@@ -763,9 +768,7 @@ impl App {
                         self.seen.toggle_file(&fd);
                         // A whole-file toggle is loud about itself — this
                         // is the easiest mark to fire by accident.
-                        let (s, t) = self
-                            .seen
-                            .progress_cached(&path, self.hashes_of(&path));
+                        let (s, t) = self.seen.progress_cached(&path, self.hashes_of(&path));
                         let base = path.rsplit('/').next().unwrap_or(&path);
                         self.toast = Some(if s == t {
                             format!("file marked seen: {base}")
@@ -775,9 +778,7 @@ impl App {
                         // Marking flows downward — unless hide-seen will
                         // drop this row, in which case the vanishing row
                         // is the advance and the cursor stays put.
-                        let (s, t) = self
-                            .seen
-                            .progress_cached(&path, self.hashes_of(&path));
+                        let (s, t) = self.seen.progress_cached(&path, self.hashes_of(&path));
                         let vanishes = self.hide_seen && t > 0 && s == t;
                         if !vanishes {
                             self.sidebar_cursor = (self.sidebar_cursor + 1)
@@ -905,11 +906,9 @@ impl App {
                 } else {
                     0
                 };
-                let [side, main] = Layout::horizontal([
-                    Constraint::Length(sidebar_w),
-                    Constraint::Min(1),
-                ])
-                .areas(content);
+                let [side, main] =
+                    Layout::horizontal([Constraint::Length(sidebar_w), Constraint::Min(1)])
+                        .areas(content);
                 if sidebar_w > 0 {
                     self.draw_sidebar(frame, side);
                 } else {
@@ -947,24 +946,24 @@ impl App {
                 self.draw_step(frame, inner);
                 let notes_text = self.current().speaker_notes().map(str::to_string);
                 if self.notes_view == NotesView::Panel
-                    && let Some(text) = &notes_text {
-                        draw_speaker_notes(frame, notes_row, geo.page_w, text);
-                    }
+                    && let Some(text) = &notes_text
+                {
+                    draw_speaker_notes(frame, notes_row, geo.page_w, text);
+                }
                 if geo.strip_h > 0 {
                     self.draw_filmstrip(frame, strip);
                 }
                 self.draw_status(frame, status);
                 if self.notes_view == NotesView::Popup
-                    && let Some(text) = &notes_text {
-                        draw_notes_popup(frame, area, text);
-                    }
+                    && let Some(text) = &notes_text
+                {
+                    draw_notes_popup(frame, area, text);
+                }
                 if let Some(input) = &self.input {
                     let context = match self.current().anchor() {
-                        Some(at) => format!(
-                            "slide {}/{} · {at}",
-                            self.step + 1,
-                            self.deck.steps.len()
-                        ),
+                        Some(at) => {
+                            format!("slide {}/{} · {at}", self.step + 1, self.deck.steps.len())
+                        }
                         None => format!("slide {}/{}", self.step + 1, self.deck.steps.len()),
                     };
                     draw_input_popup(frame, area, input, &context);
@@ -974,9 +973,8 @@ impl App {
                 }
             }
             Mode::Dive { .. } => {
-                let [body, status] =
-                    Layout::vertical([Constraint::Min(1), Constraint::Length(1)])
-                        .areas(frame.area());
+                let [body, status] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)])
+                    .areas(frame.area());
                 self.draw_dive(frame, body);
                 let (s, t) = self.seen_overall();
                 let mut left = format!(" dive · seen {s}/{t}");
@@ -1047,10 +1045,7 @@ impl App {
         let (start, end) = if n <= max_boxes {
             (0, n)
         } else {
-            let s = self
-                .step
-                .saturating_sub(max_boxes / 2)
-                .min(n - max_boxes);
+            let s = self.step.saturating_sub(max_boxes / 2).min(n - max_boxes);
             (s, s + max_boxes)
         };
         let total = (end - start) as u16 * pitch - 1;
@@ -1174,8 +1169,7 @@ impl App {
             let lead = if clipped_left { '…' } else { '╶' };
             let trail = if clipped_right { '…' } else { '╴' };
             let label = fit(&section.title, usize::from(width).saturating_sub(4));
-            let pad = usize::from(width)
-                .saturating_sub(display_width(&label) + 3);
+            let pad = usize::from(width).saturating_sub(display_width(&label) + 3);
             let text = format!("{lead} {label} {}{trail}", "─".repeat(pad));
             let style = if Some(si) == current_section {
                 Style::new().fg(ACCENT).bold()
@@ -1257,11 +1251,13 @@ impl App {
             .outline
             .iter()
             .rposition(|s| !s.title.is_empty() && s.headline_step <= self.step);
-        let parent = nearest.filter(|&i| self.outline[i].level == 2).and_then(|i| {
-            self.outline[..i]
-                .iter()
-                .rposition(|s| s.level == 1 && !s.title.is_empty())
-        });
+        let parent = nearest
+            .filter(|&i| self.outline[i].level == 2)
+            .and_then(|i| {
+                self.outline[..i]
+                    .iter()
+                    .rposition(|s| s.level == 1 && !s.title.is_empty())
+            });
 
         // A file row: shortened path, +/- counts, seen progress.
         let hashes = &self.hashes;
@@ -1290,11 +1286,7 @@ impl App {
                     let cov = covered.get(path);
                     let cov_tot = cov.map(|c| c.len()).unwrap_or(0);
                     let cov_seen = cov
-                        .map(|c| {
-                            c.iter()
-                                .filter(|(h, i)| seen.is_seen(path, h, *i))
-                                .count()
-                        })
+                        .map(|c| c.iter().filter(|(h, i)| seen.is_seen(path, h, *i)).count())
                         .unwrap_or(0);
                     let unexplained_unseen = (t - s).saturating_sub(cov_tot - cov_seen);
                     if cov_tot > 0 {
@@ -1318,25 +1310,36 @@ impl App {
                     }
                 }
                 if flags > 0 {
-                    suffix.push(Span::styled(
-                        format!(" ⚑{flags}"),
-                        Style::new().yellow(),
-                    ));
+                    suffix.push(Span::styled(format!(" ⚑{flags}"), Style::new().yellow()));
                 }
             }
             let suffix_w: usize = suffix.iter().map(|s| display_width(&s.content)).sum();
             let name_w = inner_w.saturating_sub(suffix_w + indent.len() + 1);
             let marker = if is_current { "▎" } else { " " };
-            let dim_if = |s: Style| if dim_row { s.add_modifier(Modifier::DIM) } else { s };
+            let dim_if = |s: Style| {
+                if dim_row {
+                    s.add_modifier(Modifier::DIM)
+                } else {
+                    s
+                }
+            };
             let mut spans = vec![
                 Span::raw(indent.to_string()),
                 Span::styled(
                     marker.to_string(),
-                    if is_current { Style::new().fg(ACCENT) } else { Style::new() },
+                    if is_current {
+                        Style::new().fg(ACCENT)
+                    } else {
+                        Style::new()
+                    },
                 ),
                 Span::styled(
                     fit(path, name_w),
-                    dim_if(if is_current { Style::new().bold() } else { Style::new() }),
+                    dim_if(if is_current {
+                        Style::new().bold()
+                    } else {
+                        Style::new()
+                    }),
                 ),
             ];
             spans.extend(suffix);
@@ -1491,7 +1494,9 @@ impl App {
         let offset = if rows.len() <= height {
             0
         } else {
-            focus_row.saturating_sub(height / 2).min(rows.len() - height)
+            focus_row
+                .saturating_sub(height / 2)
+                .min(rows.len() - height)
         };
         for (i, (line, target, _)) in rows.into_iter().enumerate().skip(offset).take(height) {
             let y = area.y + (i - offset) as u16;
@@ -1511,9 +1516,9 @@ impl App {
     fn draw_step(&mut self, frame: &mut Frame, area: Rect) {
         match self.current().clone() {
             Step::Cover { what, bullets, .. } => self.draw_cover(frame, area, &what, &bullets),
-            Step::Point { at, claim, notes, .. } => {
-                self.draw_excerpt_slide(frame, area, &at, Some(&claim), &notes, None)
-            }
+            Step::Point {
+                at, claim, notes, ..
+            } => self.draw_excerpt_slide(frame, area, &at, Some(&claim), &notes, None),
             Step::Risk {
                 at,
                 claim,
@@ -1745,10 +1750,19 @@ impl App {
         let _ = gap;
         let side = |title: String, rows: &[ExcerptRow], width: u16| {
             let mut lines = vec![Line::from(title).style(Style::new().bold().dim())];
-            lines.extend(excerpt_lines(rows, lang, &[], width, &vec![false; rows.len()]));
+            lines.extend(excerpt_lines(
+                rows,
+                lang,
+                &[],
+                width,
+                &vec![false; rows.len()],
+            ));
             Paragraph::new(lines)
         };
-        frame.render_widget(side(format!("── before · {}", at.file), &before, l.width), l);
+        frame.render_widget(
+            side(format!("── before · {}", at.file), &before, l.width),
+            l,
+        );
         frame.render_widget(side("── after".to_string(), &after, r.width), r);
     }
 
@@ -1811,7 +1825,12 @@ impl App {
             .map(|r| display_width(&r.label))
             .max()
             .unwrap_or(4);
-        let max_delta = rows.iter().map(|r| r.added + r.deleted).max().unwrap_or(1).max(1);
+        let max_delta = rows
+            .iter()
+            .map(|r| r.added + r.deleted)
+            .max()
+            .unwrap_or(1)
+            .max(1);
 
         let mut lines = vec![
             Line::from(self.deck.title.clone().bold().fg(ACCENT)),
@@ -1826,30 +1845,46 @@ impl App {
             } else {
                 Style::new().bold()
             };
-            let dim_if_rest = |s: Style| if row.rest { s.add_modifier(Modifier::DIM) } else { s };
+            let dim_if_rest = |s: Style| {
+                if row.rest {
+                    s.add_modifier(Modifier::DIM)
+                } else {
+                    s
+                }
+            };
             lines.push(Line::from(vec![
                 Span::styled(row.label.clone(), label_style),
                 Span::raw(pad),
                 Span::styled(
-                    format!("{:>3} file{} ", row.files, if row.files == 1 { " " } else { "s" }),
+                    format!(
+                        "{:>3} file{} ",
+                        row.files,
+                        if row.files == 1 { " " } else { "s" }
+                    ),
                     Style::new().dim(),
                 ),
-                Span::styled(format!("{:>7} ", format!("+{}", row.added)), dim_if_rest(Style::new().green())),
-                Span::styled(format!("{:>6}  ", format!("-{}", row.deleted)), dim_if_rest(Style::new().red())),
+                Span::styled(
+                    format!("{:>7} ", format!("+{}", row.added)),
+                    dim_if_rest(Style::new().green()),
+                ),
+                Span::styled(
+                    format!("{:>6}  ", format!("-{}", row.deleted)),
+                    dim_if_rest(Style::new().red()),
+                ),
                 Span::styled("▇".repeat(bar_len), dim_if_rest(Style::new().fg(ACCENT))),
             ]));
         }
         if !self.coverage.untouched_top.is_empty() {
             lines.push(Line::default());
-            let mut spans = vec![Span::styled("no step points at: ", Style::new().red().dim())];
+            let mut spans = vec![Span::styled(
+                "no step points at: ",
+                Style::new().red().dim(),
+            )];
             for (i, (name, added)) in self.coverage.untouched_top.iter().enumerate() {
                 if i > 0 {
                     spans.push(Span::styled(" · ", Style::new().dim()));
                 }
-                spans.push(Span::styled(
-                    format!("{name} +{added}"),
-                    Style::new().dim(),
-                ));
+                spans.push(Span::styled(format!("{name} +{added}"), Style::new().dim()));
             }
             spans.push(Span::styled(" …", Style::new().dim()));
             lines.push(Line::from(spans));
@@ -2022,7 +2057,10 @@ impl App {
     fn seen_overall(&self) -> (usize, usize) {
         self.files
             .iter()
-            .map(|fd| self.seen.progress_cached(&fd.new_path, self.hashes_of(&fd.new_path)))
+            .map(|fd| {
+                self.seen
+                    .progress_cached(&fd.new_path, self.hashes_of(&fd.new_path))
+            })
             .fold((0, 0), |(s, t), (a, b)| (s + a, t + b))
     }
 
@@ -2077,8 +2115,8 @@ impl App {
                 let mut changed_idx = 0usize;
                 for (line, seg) in hunk.lines.iter().zip(segs) {
                     let is_changed = line.kind != LineKind::Context;
-                    let line_flagged = is_changed
-                        && self.seen.is_flagged(&fd.new_path, &hash, changed_idx);
+                    let line_flagged =
+                        is_changed && self.seen.is_flagged(&fd.new_path, &hash, changed_idx);
                     let line_seen = is_changed
                         && !line_flagged
                         && self.seen.is_seen(&fd.new_path, &hash, changed_idx);
@@ -2135,10 +2173,7 @@ impl App {
             *scroll = *cursor + 1 - height;
         }
         *scroll = (*scroll).min(lines.len().saturating_sub(height.max(1)));
-        frame.render_widget(
-            Paragraph::new(lines).scroll((*scroll as u16, 0)),
-            area,
-        );
+        frame.render_widget(Paragraph::new(lines).scroll((*scroll as u16, 0)), area);
     }
 }
 
@@ -2184,8 +2219,7 @@ fn draw_claim(
         Constraint::Min(1),
     ])
     .areas(area);
-    let [bar, text] =
-        Layout::horizontal([Constraint::Length(2), Constraint::Min(1)]).areas(top);
+    let [bar, text] = Layout::horizontal([Constraint::Length(2), Constraint::Min(1)]).areas(top);
     let (bar_style, tag) = match severity {
         Some(s) => (
             Style::new().fg(severity_color(s)),
@@ -2250,21 +2284,18 @@ fn excerpt_lines<'a>(
             let used = display_width(&row.text);
             let target = width as usize;
             if used < target {
-                let bg = if row.kind == LineKind::Add { ADD_BG } else { DEL_BG };
-                spans.push(Span::styled(
-                    " ".repeat(target - used),
-                    Style::new().bg(bg),
-                ));
+                let bg = if row.kind == LineKind::Add {
+                    ADD_BG
+                } else {
+                    DEL_BG
+                };
+                spans.push(Span::styled(" ".repeat(target - used), Style::new().bg(bg)));
             }
         }
         out.push(Line::from(spans));
         if let Some(no) = row.new_no {
             for note in notes.iter().filter(|n| n.line == no) {
-                let indent: String = row
-                    .text
-                    .chars()
-                    .take_while(|c| c.is_whitespace())
-                    .collect();
+                let indent: String = row.text.chars().take_while(|c| c.is_whitespace()).collect();
                 out.push(Line::from(vec![
                     Span::raw(indent),
                     Span::styled("└ ", Style::new().fg(ACCENT)),
@@ -2332,13 +2363,25 @@ fn code_spans<'a>(
                         cur_emph = Some(e);
                         cur.push(c);
                     } else {
-                        spans.push(tint_span(cur, run.style, cur_emph.unwrap_or(false), bg, emph_bg));
+                        spans.push(tint_span(
+                            cur,
+                            run.style,
+                            cur_emph.unwrap_or(false),
+                            bg,
+                            emph_bg,
+                        ));
                         cur = c.to_string();
                         cur_emph = Some(e);
                     }
                 }
                 if !cur.is_empty() {
-                    spans.push(tint_span(cur, run.style, cur_emph.unwrap_or(false), bg, emph_bg));
+                    spans.push(tint_span(
+                        cur,
+                        run.style,
+                        cur_emph.unwrap_or(false),
+                        bg,
+                        emph_bg,
+                    ));
                 }
             }
             spans
@@ -2498,7 +2541,9 @@ fn draw_notes_popup(frame: &mut Frame, area: Rect, text: &str) {
             w.div_ceil(wrap_w).max(1)
         })
         .sum();
-    let height = (rows as u16 + 2).min(area.height.saturating_mul(3) / 4).max(3);
+    let height = (rows as u16 + 2)
+        .min(area.height.saturating_mul(3) / 4)
+        .max(3);
     let [_, mid, _] = Layout::vertical([
         Constraint::Fill(1),
         Constraint::Length(height),
@@ -2508,14 +2553,12 @@ fn draw_notes_popup(frame: &mut Frame, area: Rect, text: &str) {
     let popup = center_h(mid, width);
     frame.render_widget(Clear, popup);
     frame.render_widget(
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .block(
-                Block::bordered()
-                    .border_type(BorderType::Rounded)
-                    .border_style(Style::new().fg(ACCENT))
-                    .title(Span::styled(" notes · s to hide ", Style::new().fg(ACCENT))),
-            ),
+        Paragraph::new(lines).wrap(Wrap { trim: false }).block(
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(Style::new().fg(ACCENT))
+                .title(Span::styled(" notes · s to hide ", Style::new().fg(ACCENT))),
+        ),
         popup,
     );
 }
@@ -2572,12 +2615,24 @@ fn base64(data: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
-        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
         let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
         out.push(TABLE[(n >> 18) as usize & 63] as char);
         out.push(TABLE[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { TABLE[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { TABLE[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            TABLE[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -2587,7 +2642,9 @@ fn draw_input_popup(frame: &mut Frame, area: Rect, input: &InputBox, context: &s
     let buf = input.buf.as_str();
     let title = match &input.kind {
         InputKind::Ask => " ask an agent · enter send · ⇧enter newline · esc cancel ",
-        InputKind::Comment { .. } => " comment on this line · enter save · ⇧enter newline · esc cancel ",
+        InputKind::Comment { .. } => {
+            " comment on this line · enter save · ⇧enter newline · esc cancel "
+        }
     };
     let width = area.width.saturating_sub(8).clamp(20, 80);
     // Grow with the text — a wrapped question must stay visible while it
@@ -2618,8 +2675,7 @@ fn draw_input_popup(frame: &mut Frame, area: Rect, input: &InputBox, context: &s
         }
         lines.push(Line::from(spans));
     }
-    let height =
-        (lines.len() as u16 + 2).clamp(4, (area.height.saturating_mul(3) / 4).max(4));
+    let height = (lines.len() as u16 + 2).clamp(4, (area.height.saturating_mul(3) / 4).max(4));
     let visible = usize::from(height - 2);
     if lines.len() > visible {
         let start = (cursor_row + 1)
@@ -2637,8 +2693,7 @@ fn draw_input_popup(frame: &mut Frame, area: Rect, input: &InputBox, context: &s
     let popup = center_h(mid, width);
     frame.render_widget(Clear, popup);
     frame.render_widget(
-        Paragraph::new(lines)
-            .block(
+        Paragraph::new(lines).block(
             Block::bordered()
                 .border_type(BorderType::Rounded)
                 .border_style(Style::new().fg(ACCENT))
@@ -2823,15 +2878,24 @@ diff --git a/src/lib.rs b/src/lib.rs
         }]);
         let s = screen(&mut app);
         assert!(s.contains("▌"), "accent bar missing:\n{s}");
-        assert!(s.contains("take() returns the value"), "claim missing:\n{s}");
+        assert!(
+            s.contains("take() returns the value"),
+            "claim missing:\n{s}"
+        );
         assert!(s.contains("self.map.take(&id);"), "add line missing:\n{s}");
-        assert!(s.contains("self.map.remove(&id);"), "del line missing:\n{s}");
+        assert!(
+            s.contains("self.map.remove(&id);"),
+            "del line missing:\n{s}"
+        );
         assert!(s.contains("└ caller now owns it"), "note missing:\n{s}");
         assert!(s.contains("╭"), "page frame missing:\n{s}");
         assert!(!app.strip_boxes.is_empty(), "filmstrip hit areas missing");
         assert!(s.contains("covers +1/+1"), "coverage missing:\n{s}");
         // No sign column, no line numbers on slides.
-        assert!(!s.contains("+ self.map"), "sign column should be gone:\n{s}");
+        assert!(
+            !s.contains("+ self.map"),
+            "sign column should be gone:\n{s}"
+        );
     }
 
     #[test]
@@ -2847,10 +2911,17 @@ diff --git a/f.rs b/f.rs
 ";
         let hunk = &parse_unified(text)[0].hunks[0];
         let segs = emphasize_hunk(hunk);
-        let spans = code_spans(Lang::Rust, "let brand_new = 1;", LineKind::Add, Some(&segs[1]));
+        let spans = code_spans(
+            Lang::Rust,
+            "let brand_new = 1;",
+            LineKind::Add,
+            Some(&segs[1]),
+        );
         assert!(
-            spans.iter().all(|sp| !sp.style.add_modifier.contains(Modifier::BOLD)
-                && sp.style.bg == Some(ADD_BG)),
+            spans
+                .iter()
+                .all(|sp| !sp.style.add_modifier.contains(Modifier::BOLD)
+                    && sp.style.bg == Some(ADD_BG)),
             "whole-line adds must stay plain: {spans:?}"
         );
     }
@@ -2860,13 +2931,20 @@ diff --git a/f.rs b/f.rs
         let files = parse_unified(SAMPLE);
         let hunk = &files[0].hunks[0];
         let segs = emphasize_hunk(hunk);
-        let spans = code_spans(Lang::Rust, &hunk.lines[2].text, LineKind::Add, Some(&segs[2]));
+        let spans = code_spans(
+            Lang::Rust,
+            &hunk.lines[2].text,
+            LineKind::Add,
+            Some(&segs[2]),
+        );
         assert!(
             spans.iter().any(|sp| sp.style.bg == Some(ADD_EMPH_BG)),
             "changed word should get emphasis tint: {spans:?}"
         );
         assert!(
-            spans.iter().all(|sp| !sp.style.add_modifier.contains(Modifier::UNDERLINED)),
+            spans
+                .iter()
+                .all(|sp| !sp.style.add_modifier.contains(Modifier::UNDERLINED)),
             "no underline anywhere: {spans:?}"
         );
     }
@@ -2874,10 +2952,7 @@ diff --git a/f.rs b/f.rs
     #[test]
     fn wrap_display_breaks_at_spaces_and_by_width() {
         assert_eq!(wrap_display("short", 20), vec!["short"]);
-        assert_eq!(
-            wrap_display("aaa bbb ccc", 7),
-            vec!["aaa bbb", "ccc"]
-        );
+        assert_eq!(wrap_display("aaa bbb ccc", 7), vec!["aaa bbb", "ccc"]);
         // CJK: width 2 per char, no spaces — breaks mid-run.
         assert_eq!(wrap_display("ああああ", 4), vec!["ああ", "ああ"]);
     }
@@ -2971,7 +3046,10 @@ diff --git a/f.rs b/f.rs
             notes: vec![],
             speaker_notes: None,
         }]);
-        app.mode = Mode::Dive { scroll: 0, cursor: 0 };
+        app.mode = Mode::Dive {
+            scroll: 0,
+            cursor: 0,
+        };
         let s = screen(&mut app);
         assert!(s.contains("self.notify();"), "{s}");
         assert!(s.contains("11"), "dive keeps line numbers:\n{s}");
@@ -3064,7 +3142,10 @@ diff --git a/f.rs b/f.rs
             },
         ]);
         let s = screen(&mut app);
-        assert!(s.contains("covers +1/+1 · tab"), "sidebar header missing:\n{s}");
+        assert!(
+            s.contains("covers +1/+1 · tab"),
+            "sidebar header missing:\n{s}"
+        );
         assert!(s.contains("section one"), "section title missing:\n{s}");
         assert!(s.contains("src/lib.rs deck 0/2"), "file row missing:\n{s}");
         let (rect, target) = app
@@ -3183,12 +3264,13 @@ diff --git a/f.rs b/f.rs
             speaker_notes: None,
         }]);
         screen(&mut app); // populate sidebar_items
-        assert!(app
-            .handle_event(Event::Key(crossterm::event::KeyEvent::new(
+        assert!(
+            app.handle_event(Event::Key(crossterm::event::KeyEvent::new(
                 KeyCode::Down,
                 KeyModifiers::NONE,
             )))
-            .is_ok());
+            .is_ok()
+        );
         assert_eq!(app.focus, Focus::Sidebar);
         // Landed relative to the current file's row and stepped once.
         let base = app
@@ -3196,14 +3278,18 @@ diff --git a/f.rs b/f.rs
             .iter()
             .position(|i| i.file.as_deref() == Some("src/lib.rs"))
             .unwrap();
-        assert_eq!(app.sidebar_cursor, (base + 1).min(app.sidebar_items.len() - 1));
+        assert_eq!(
+            app.sidebar_cursor,
+            (base + 1).min(app.sidebar_items.len() - 1)
+        );
         // ← returns to the slides.
-        assert!(app
-            .handle_event(Event::Key(crossterm::event::KeyEvent::new(
+        assert!(
+            app.handle_event(Event::Key(crossterm::event::KeyEvent::new(
                 KeyCode::Left,
                 KeyModifiers::NONE,
             )))
-            .is_ok());
+            .is_ok()
+        );
         assert_eq!(app.focus, Focus::Slides);
     }
 
@@ -3245,7 +3331,12 @@ diff --git a/f.rs b/f.rs
         app.enter_dive();
         // enter_dive lands the cursor on the anchor line (new_no 11, the add).
         let meta = app.dive_meta();
-        let Mode::Dive { cursor: at_anchor, .. } = app.mode else { panic!() };
+        let Mode::Dive {
+            cursor: at_anchor, ..
+        } = app.mode
+        else {
+            panic!()
+        };
         assert_eq!(meta[at_anchor].new_no, Some(11));
         assert!(meta[at_anchor].changed_idx.is_some());
 
@@ -3257,13 +3348,18 @@ diff --git a/f.rs b/f.rs
         assert!(s.contains("✓"), "seen mark missing:\n{s}");
         assert!(s.contains("seen 1/2"), "status count missing:\n{s}");
         // The cursor advanced past the toggled line.
-        let Mode::Dive { cursor: after, .. } = app.mode else { panic!() };
+        let Mode::Dive { cursor: after, .. } = app.mode else {
+            panic!()
+        };
         assert!(after > cursor);
         // Back on the slides, the sidebar splits the file into deck-explained
         // (with its own progress) and unexplained-unseen parts.
         app.mode = Mode::Steps;
         let s = screen(&mut app);
-        assert!(s.contains("deck 1/2"), "deck-explained progress missing:\n{s}");
+        assert!(
+            s.contains("deck 1/2"),
+            "deck-explained progress missing:\n{s}"
+        );
 
         // V on a row of the same hunk marks the rest, toggling to full.
         app.mode = Mode::Dive { scroll: 0, cursor };
@@ -3294,15 +3390,24 @@ diff --git a/f.rs b/f.rs
         assert!(matches!(app.mode, Mode::Dive { .. }));
         assert_eq!(app.dive_file.as_deref(), Some("src/lib.rs"));
         let s = screen(&mut app);
-        assert!(s.contains("self.map.take(&id);"), "dive should show the file:\n{s}");
+        assert!(
+            s.contains("self.map.take(&id);"),
+            "dive should show the file:\n{s}"
+        );
 
         // Mark everything seen; the sidebar row gains a checkmark.
-        app.mode = Mode::Dive { scroll: 0, cursor: 2 };
+        app.mode = Mode::Dive {
+            scroll: 0,
+            cursor: 2,
+        };
         app.dive_toggle_hunk();
         app.mode = Mode::Steps;
         app.dive_file = None;
         let s = screen(&mut app);
-        assert!(s.contains("src/lib.rs ✓"), "sidebar checkmark missing:\n{s}");
+        assert!(
+            s.contains("src/lib.rs ✓"),
+            "sidebar checkmark missing:\n{s}"
+        );
     }
 
     #[test]
@@ -3382,7 +3487,10 @@ diff --git a/f.rs b/f.rs
         assert!(prompt.contains("Claim: the claim"), "{prompt}");
         assert!(prompt.contains("At: src/lib.rs:10-12"), "{prompt}");
         assert!(prompt.contains("```diff"), "{prompt}");
-        assert!(prompt.contains("-        self.map.remove(&id);"), "{prompt}");
+        assert!(
+            prompt.contains("-        self.map.remove(&id);"),
+            "{prompt}"
+        );
         assert!(prompt.contains("+        self.map.take(&id);"), "{prompt}");
         assert!(prompt.contains("- 11: a note"), "{prompt}");
         assert!(prompt.contains("Speaker notes:\nlong prose"), "{prompt}");
@@ -3438,7 +3546,10 @@ diff --git a/f.rs b/f.rs
         let (s, t) = app.seen.progress_for(&fd);
         assert_eq!(s, t, "viewed file must become fully seen");
         let toast = app.toast.as_deref().unwrap();
-        assert!(toast.contains("PR #7") && toast.contains("imported"), "{toast}");
+        assert!(
+            toast.contains("PR #7") && toast.contains("imported"),
+            "{toast}"
+        );
 
         // A quiet sync with nothing new to import says nothing.
         app.sync_quiet = true;
@@ -3617,12 +3728,13 @@ diff --git a/f.rs b/f.rs
             .position(|i| i.file.as_deref() == Some("src/lib.rs"))
             .unwrap();
         let before = app.sidebar_cursor;
-        assert!(app
-            .handle_event(Event::Key(crossterm::event::KeyEvent::new(
+        assert!(
+            app.handle_event(Event::Key(crossterm::event::KeyEvent::new(
                 KeyCode::Char('v'),
                 KeyModifiers::NONE,
             )))
-            .is_ok());
+            .is_ok()
+        );
         // Marked fully seen; the row will vanish, so the cursor stays.
         assert_eq!(app.sidebar_cursor, before);
         let fd = file_diff(&app.files, "src/lib.rs").cloned().unwrap();
@@ -3720,11 +3832,21 @@ diff --git a/f.rs b/f.rs
         assert_eq!(app.toast.as_deref(), Some("deck reloaded"));
 
         // A broken edit keeps the old deck and says so.
-        std::fs::write(&deck_path, "# t\n\nw\n\n---\n\n## too long claim ".to_string() + &"x".repeat(90) + "\n@ src/lib.rs:11\n").unwrap();
+        std::fs::write(
+            &deck_path,
+            "# t\n\nw\n\n---\n\n## too long claim ".to_string()
+                + &"x".repeat(90)
+                + "\n@ src/lib.rs:11\n",
+        )
+        .unwrap();
         // mtime granularity can swallow rapid writes; force a difference.
         app.deck_mtime = None;
         app.watch_tick();
-        assert_eq!(app.deck.steps.len(), 2, "broken deck must not replace the good one");
+        assert_eq!(
+            app.deck.steps.len(),
+            2,
+            "broken deck must not replace the good one"
+        );
         assert!(app.toast.as_deref().unwrap_or("").contains("does not load"));
     }
 

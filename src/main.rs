@@ -124,7 +124,12 @@ fn cmd_viewed(args: &[String]) -> Result<ExitCode> {
 
     let pr = slidiff::ghsync::pr_info(pr)?;
     if pull {
-        return pull_viewed(&pr, &files, &mut slidiff::seen::SeenStore::load(repo.git_dir()), dry_run);
+        return pull_viewed(
+            &pr,
+            &files,
+            &mut slidiff::seen::SeenStore::load(repo.git_dir()),
+            dry_run,
+        );
     }
 
     let done: Vec<&str> = files
@@ -154,7 +159,11 @@ fn cmd_viewed(args: &[String]) -> Result<ExitCode> {
             eprintln!("failed to mark: {path}");
         }
     }
-    println!("marked {marked}/{} file(s) viewed on PR #{}", done.len(), pr.number);
+    println!(
+        "marked {marked}/{} file(s) viewed on PR #{}",
+        done.len(),
+        pr.number
+    );
     Ok(ExitCode::SUCCESS)
 }
 

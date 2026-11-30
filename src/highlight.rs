@@ -47,16 +47,55 @@ impl Lang {
             Lang::Rust => &[
                 "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else",
                 "enum", "extern", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod",
-                "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct",
-                "trait", "type", "unsafe", "use", "where", "while",
+                "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "trait",
+                "type", "unsafe", "use", "where", "while",
             ],
             Lang::TypeScript => &[
-                "abstract", "as", "async", "await", "break", "case", "catch", "class", "const",
-                "continue", "default", "delete", "do", "else", "enum", "export", "extends",
-                "finally", "for", "from", "function", "if", "implements", "import", "in",
-                "instanceof", "interface", "let", "new", "of", "private", "protected", "public",
-                "readonly", "return", "satisfies", "static", "switch", "throw", "try", "type",
-                "typeof", "var", "while", "yield",
+                "abstract",
+                "as",
+                "async",
+                "await",
+                "break",
+                "case",
+                "catch",
+                "class",
+                "const",
+                "continue",
+                "default",
+                "delete",
+                "do",
+                "else",
+                "enum",
+                "export",
+                "extends",
+                "finally",
+                "for",
+                "from",
+                "function",
+                "if",
+                "implements",
+                "import",
+                "in",
+                "instanceof",
+                "interface",
+                "let",
+                "new",
+                "of",
+                "private",
+                "protected",
+                "public",
+                "readonly",
+                "return",
+                "satisfies",
+                "static",
+                "switch",
+                "throw",
+                "try",
+                "type",
+                "typeof",
+                "var",
+                "while",
+                "yield",
             ],
             Lang::Python => &[
                 "and", "as", "assert", "async", "await", "break", "class", "continue", "def",
@@ -65,16 +104,37 @@ impl Lang {
                 "while", "with", "yield",
             ],
             Lang::Go => &[
-                "break", "case", "chan", "const", "continue", "default", "defer", "else",
-                "fallthrough", "for", "func", "go", "goto", "if", "import", "interface", "map",
-                "package", "range", "return", "select", "struct", "switch", "type", "var",
+                "break",
+                "case",
+                "chan",
+                "const",
+                "continue",
+                "default",
+                "defer",
+                "else",
+                "fallthrough",
+                "for",
+                "func",
+                "go",
+                "goto",
+                "if",
+                "import",
+                "interface",
+                "map",
+                "package",
+                "range",
+                "return",
+                "select",
+                "struct",
+                "switch",
+                "type",
+                "var",
             ],
             Lang::Sql => &[
                 "AND", "AS", "ASC", "BY", "CREATE", "DELETE", "DESC", "DROP", "FROM", "GROUP",
-                "HAVING", "IN", "INDEX", "INSERT", "INTO", "JOIN", "LEFT", "LIMIT", "NOT",
-                "NULL", "ON", "OR", "ORDER", "SELECT", "SET", "TABLE", "UPDATE", "VALUES",
-                "WHERE", "and", "as", "from", "insert", "join", "on", "select", "update",
-                "where",
+                "HAVING", "IN", "INDEX", "INSERT", "INTO", "JOIN", "LEFT", "LIMIT", "NOT", "NULL",
+                "ON", "OR", "ORDER", "SELECT", "SET", "TABLE", "UPDATE", "VALUES", "WHERE", "and",
+                "as", "from", "insert", "join", "on", "select", "update", "where",
             ],
             Lang::Yaml | Lang::Shell | Lang::Markdown | Lang::Plain => &[],
         }
@@ -248,17 +308,35 @@ mod tests {
     #[test]
     fn rust_keywords_strings_comments() {
         let runs = styles_of(Lang::Rust, "let x = \"hi\"; // done");
-        assert!(runs.iter().any(|(t, s)| t == "let" && *s == style_keyword()));
-        assert!(runs.iter().any(|(t, s)| t == "\"hi\"" && *s == style_string()));
-        assert!(runs.iter().any(|(t, s)| t == "// done" && *s == style_comment()));
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "let" && *s == style_keyword())
+        );
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "\"hi\"" && *s == style_string())
+        );
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "// done" && *s == style_comment())
+        );
     }
 
     #[test]
     fn typescript_numbers_and_literals() {
         let runs = styles_of(Lang::TypeScript, "const n = 1000 * chunk ?? null;");
-        assert!(runs.iter().any(|(t, s)| t == "1000" && *s == style_number()));
-        assert!(runs.iter().any(|(t, s)| t == "null" && *s == style_literal()));
-        assert!(runs.iter().any(|(t, s)| t == "const" && *s == style_keyword()));
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "1000" && *s == style_number())
+        );
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "null" && *s == style_literal())
+        );
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "const" && *s == style_keyword())
+        );
     }
 
     #[test]
@@ -270,7 +348,10 @@ mod tests {
     #[test]
     fn shell_hash_only_comments_at_word_edge() {
         let runs = styles_of(Lang::Shell, "echo a#b # real");
-        assert!(runs.iter().any(|(t, s)| t == "# real" && *s == style_comment()));
+        assert!(
+            runs.iter()
+                .any(|(t, s)| t == "# real" && *s == style_comment())
+        );
         assert!(!runs.iter().any(|(t, _)| t.contains("a#b") && false));
         assert!(runs.iter().all(|(t, s)| t != "#b" || *s != style_comment()));
     }

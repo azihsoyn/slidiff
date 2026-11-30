@@ -99,13 +99,12 @@ fn inline(s: &str, base: Style) -> Vec<Span<'static>> {
                 i += 2;
                 continue;
             }
-        } else if c == '*'
-            && (italic || find(i + 1, &['*']).is_some()) {
-                flush!();
-                italic = !italic;
-                i += 1;
-                continue;
-            }
+        } else if c == '*' && (italic || find(i + 1, &['*']).is_some()) {
+            flush!();
+            italic = !italic;
+            i += 1;
+            continue;
+        }
         buf.push(c);
         i += 1;
     }
@@ -132,11 +131,21 @@ mod tests {
     fn bold_italic_code_are_styled_and_markers_removed() {
         let lines = render("a **b** *c* `d`");
         let spans = &lines[0].spans;
-        assert!(spans.iter().any(|s| s.content == "b"
-            && s.style.add_modifier.contains(Modifier::BOLD)));
-        assert!(spans.iter().any(|s| s.content == "c"
-            && s.style.add_modifier.contains(Modifier::ITALIC)));
-        assert!(spans.iter().any(|s| s.content == "d" && s.style.fg == Some(Color::Cyan)));
+        assert!(
+            spans
+                .iter()
+                .any(|s| s.content == "b" && s.style.add_modifier.contains(Modifier::BOLD))
+        );
+        assert!(
+            spans
+                .iter()
+                .any(|s| s.content == "c" && s.style.add_modifier.contains(Modifier::ITALIC))
+        );
+        assert!(
+            spans
+                .iter()
+                .any(|s| s.content == "d" && s.style.fg == Some(Color::Cyan))
+        );
         assert_eq!(flat("a **b** *c* `d`"), "a b c d");
     }
 

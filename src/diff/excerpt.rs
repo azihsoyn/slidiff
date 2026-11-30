@@ -46,7 +46,12 @@ pub fn excerpt(
     let mut at_line: Vec<Option<ExcerptRow>> = vec![None; (end - start + 1) as usize];
     let mut dels_before: Vec<Vec<ExcerptRow>> = vec![Vec::new(); (end - start + 2) as usize];
 
-    for (hunk_idx, hunk) in fd.map(|f| f.hunks.as_slice()).unwrap_or_default().iter().enumerate() {
+    for (hunk_idx, hunk) in fd
+        .map(|f| f.hunks.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+    {
         if !overlaps(hunk, start, end) {
             continue;
         }
@@ -145,8 +150,7 @@ diff --git a/f.rs b/f.rs
     fn merges_hunk_rows_with_file_gaps() {
         let files = parse_unified(SAMPLE);
         let rows = excerpt(Some(&files[0]), Some(&file()), 9, 13);
-        let texts: Vec<(&str, LineKind)> =
-            rows.iter().map(|r| (r.text.as_str(), r.kind)).collect();
+        let texts: Vec<(&str, LineKind)> = rows.iter().map(|r| (r.text.as_str(), r.kind)).collect();
         assert_eq!(
             texts,
             vec![

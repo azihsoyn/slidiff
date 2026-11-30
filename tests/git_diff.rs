@@ -52,7 +52,11 @@ fn diff_against_moved_base_shows_only_own_work() {
     let files = load_diff(&repo, Some("main")).unwrap();
 
     let paths: Vec<&str> = files.iter().map(|f| f.new_path.as_str()).collect();
-    assert_eq!(paths, ["a.txt", "b.txt"], "main's own commit must not leak in");
+    assert_eq!(
+        paths,
+        ["a.txt", "b.txt"],
+        "main's own commit must not leak in"
+    );
     assert_eq!(files[1].status, FileStatus::Added);
 
     // a.txt line 2 (new side) lands in the only hunk, exactly.

@@ -266,7 +266,10 @@ impl Comments {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.map.values().flat_map(|h| h.values()).all(|l| l.is_empty())
+        self.map
+            .values()
+            .flat_map(|h| h.values())
+            .all(|l| l.is_empty())
     }
 
     /// Every comment: (file, hunk hash, changed-line index, text).
@@ -338,10 +341,7 @@ mod tests {
         let edited = hunk_hash([(Mark::Context, "ctx"), (Mark::Add, "different")]);
         assert_ne!(sample_hash(), edited);
         // Kind matters even for identical text.
-        assert_ne!(
-            hunk_hash([(Mark::Add, "x")]),
-            hunk_hash([(Mark::Del, "x")])
-        );
+        assert_ne!(hunk_hash([(Mark::Add, "x")]), hunk_hash([(Mark::Del, "x")]));
     }
 
     #[test]

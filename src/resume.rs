@@ -22,7 +22,9 @@ pub fn load(git_dir: &Option<PathBuf>, deck_key: &str) -> Option<usize> {
 }
 
 pub fn save(git_dir: &Option<PathBuf>, deck_key: &str, step: usize) {
-    let Some(path) = file_path(git_dir) else { return };
+    let Some(path) = file_path(git_dir) else {
+        return;
+    };
     let mut map = read(git_dir);
     map.insert(deck_key.to_string(), step);
     if let Some(dir) = path.parent() {

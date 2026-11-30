@@ -194,7 +194,9 @@ impl Step {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
     Low,
@@ -269,9 +271,10 @@ impl FromStr for Anchor {
             None => (parse_no(lines)?, None),
         };
         if let Some(end) = end
-            && end < start {
-                return Err(format!("\"{s}\" — range end {end} is before start {start}"));
-            }
+            && end < start
+        {
+            return Err(format!("\"{s}\" — range end {end} is before start {start}"));
+        }
         Ok(Anchor {
             file: file.to_string(),
             start,
@@ -332,7 +335,12 @@ impl Deck {
         for (i, step) in self.steps.iter().enumerate() {
             let at = |field: &str| format!("steps[{i}] ({}).{field}", step.type_name());
             if let Some(sn) = step.speaker_notes() {
-                check_len(&at("speaker_notes"), sn, MAX_SPEAKER_NOTES_CHARS, &mut errors);
+                check_len(
+                    &at("speaker_notes"),
+                    sn,
+                    MAX_SPEAKER_NOTES_CHARS,
+                    &mut errors,
+                );
             }
             if let Some(anchor) = step.anchor() {
                 if let Some(end) = anchor.end {
@@ -369,7 +377,12 @@ impl Deck {
                 }
             }
             match step {
-                Step::Cover { what, bullets, level, .. } => {
+                Step::Cover {
+                    what,
+                    bullets,
+                    level,
+                    ..
+                } => {
                     check_len(&at("what"), what, MAX_CLAIM_CHARS, &mut errors);
                     if !(1..=2).contains(level) {
                         errors.push(format!(
@@ -506,7 +519,11 @@ mod tests {
         };
         let errors = deck.validate();
         assert_eq!(errors.len(), 1);
-        assert!(errors[0].contains("outside the range 10-14"), "{}", errors[0]);
+        assert!(
+            errors[0].contains("outside the range 10-14"),
+            "{}",
+            errors[0]
+        );
     }
 
     #[test]
@@ -544,7 +561,10 @@ mod tests {
 
     #[test]
     fn deck_length_is_unbounded_but_empty_map_is_refused() {
-        let step = Step::Map { groups: vec![], speaker_notes: None };
+        let step = Step::Map {
+            groups: vec![],
+            speaker_notes: None,
+        };
         let deck = Deck {
             title: "t".into(),
             base: None,

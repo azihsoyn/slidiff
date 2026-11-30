@@ -70,10 +70,7 @@ fn emphasize_pair(del: &str, add: &str) -> (Vec<Segment>, Vec<Segment>) {
     if significant > 0 && shared * 3 < significant {
         return (vec![whole(del, true)], vec![whole(add, true)]);
     }
-    (
-        segments(&dt, &common.0),
-        segments(&at, &common.1),
-    )
+    (segments(&dt, &common.0), segments(&at, &common.1))
 }
 
 fn whole(text: &str, emph: bool) -> Segment {
@@ -195,11 +192,19 @@ mod tests {
         let (d, a) = emphasize_pair("let count = items.len();", "let total = items.len();");
         assert_eq!(
             d,
-            vec![seg("let ", false), seg("count", true), seg(" = items.len();", false)]
+            vec![
+                seg("let ", false),
+                seg("count", true),
+                seg(" = items.len();", false)
+            ]
         );
         assert_eq!(
             a,
-            vec![seg("let ", false), seg("total", true), seg(" = items.len();", false)]
+            vec![
+                seg("let ", false),
+                seg("total", true),
+                seg(" = items.len();", false)
+            ]
         );
     }
 
